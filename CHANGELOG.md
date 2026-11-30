@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [0.5.0] — 2026-11-30
+
 ### Adicionado
 - `codigoCar` (CAR da propriedade) em `AnaliseSolo`, `AnaliseSoloQuimica` e
   `AnaliseSoloFisica`; `separar()` propaga o campo. É o que vincula a análise ao talhão
