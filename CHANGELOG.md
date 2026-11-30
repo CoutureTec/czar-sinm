@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Corrigido
+- Exemplos: a consulta da classificação (ONM) espera o cálculo assíncrono terminar.
+  Logo após o último envio a API pode responder 404 por alguns milissegundos; o exemplo
+  tenta de novo por até 10 s antes de tratar o 404 como real.
+
+## [0.5.0] — 2026-11-30
+
 ### Adicionado
 - `codigoCar` (CAR da propriedade) em `AnaliseSolo`, `AnaliseSoloQuimica` e
   `AnaliseSoloFisica`; `separar()` propaga o campo. É o que vincula a análise ao talhão
