@@ -14,6 +14,7 @@ from __future__ import annotations
 import http.client
 import logging
 import re
+import time
 import warnings
 from typing import Optional
 
@@ -139,6 +140,11 @@ def _extrair_lista(response) -> list:
             return []
     return response
 
+
+# A borda fecha a conexão persistente após 3 s ociosa (Keep-Alive: timeout=3).
+# Acima deste limite o cliente fecha a conexão antes de reaproveitá-la, para nunca
+# escrever numa conexão que o servidor está fechando. Ver zarc-nm#464.
+LIMITE_CONEXAO_OCIOSA_S = 2.0
 
 _ERROS_DE_DESCARTE = (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError)
 
@@ -281,6 +287,7 @@ class SINMClient:
         self._api_version = api_version
         self._tamanho_pagina = tamanho_pagina
         self._session = requests.Session()
+        self._ultimo_uso: Optional[float] = None
 
     @property
     def api_version(self) -> str:
@@ -753,6 +760,7 @@ class SINMClient:
             kwargs["headers"] = self._headers()
         kwargs.setdefault("timeout", self._timeout)
         kwargs.setdefault("proxies", self._proxies)
+        self._descartar_conexao_ociosa()
         try:
             try:
                 return self._session.request(metodo, url, **kwargs)
@@ -766,6 +774,22 @@ class SINMClient:
                 return self._session.request(metodo, url, **kwargs)
         except requests.RequestException as exc:
             raise APIError(0, f"Erro de conexão: {exc}") from exc
+        finally:
+            self._ultimo_uso = time.monotonic()
+
+    def _descartar_conexao_ociosa(self) -> None:
+        """Fecha as conexões do pool paradas há mais de ``LIMITE_CONEXAO_OCIOSA_S``.
+
+        O servidor fecha a conexão ociosa aos 3 s. Reaproveitá-la perto desse limite
+        é uma corrida: a requisição cruza com o fechamento e recebe
+        ``RemoteDisconnected``. Fechar do lado do cliente antes do servidor evita a
+        corrida; o custo é um handshake TLS só quando a pausa passou do limite.
+        """
+        if self._ultimo_uso is None:
+            return
+        if time.monotonic() - self._ultimo_uso > LIMITE_CONEXAO_OCIOSA_S:
+            for adaptador in self._session.adapters.values():
+                adaptador.close()
 
     def _post(self, path: str, payload: dict) -> dict:
         url = self._base_url + path

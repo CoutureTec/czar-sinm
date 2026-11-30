@@ -853,3 +853,60 @@ class TestConexaoDescartada:
         rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", body=reset)
         rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", json={"uuid": "uuid-1"}, status=200)
         assert client.buscar_gleba("uuid-1")["uuid"] == "uuid-1"
+
+
+class TestConexaoOciosa:
+    """Acima de LIMITE_CONEXAO_OCIOSA_S o SDK fecha a conexão antes de reaproveitá-la (zarc-nm#464)."""
+
+    @pytest.fixture
+    def relogio(self, monkeypatch):
+        import czarsinm.client as modulo
+
+        agora = {"t": 1000.0}
+        monkeypatch.setattr(modulo.time, "monotonic", lambda: agora["t"])
+        return agora
+
+    @pytest.fixture
+    def fechamentos(self, client, monkeypatch):
+        contagem = []
+        for adaptador in client._session.adapters.values():
+            monkeypatch.setattr(adaptador, "close", lambda: contagem.append(1))
+        return contagem
+
+    def _get(self, client):
+        rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", json={"uuid": "uuid-1"}, status=200)
+        client.buscar_gleba("uuid-1")
+
+    @rsps_lib.activate
+    def test_primeira_requisicao_nao_fecha(self, client, relogio, fechamentos):
+        self._get(client)
+        assert fechamentos == []
+
+    @rsps_lib.activate
+    def test_pausa_curta_reaproveita_conexao(self, client, relogio, fechamentos):
+        from czarsinm.client import LIMITE_CONEXAO_OCIOSA_S
+
+        self._get(client)
+        relogio["t"] += LIMITE_CONEXAO_OCIOSA_S - 0.1
+        self._get(client)
+        assert fechamentos == []
+
+    @rsps_lib.activate
+    def test_pausa_longa_fecha_conexao_antes_de_enviar(self, client, relogio, fechamentos):
+        from czarsinm.client import LIMITE_CONEXAO_OCIOSA_S
+
+        self._get(client)
+        relogio["t"] += LIMITE_CONEXAO_OCIOSA_S + 0.1
+        self._get(client)
+        assert len(fechamentos) == len(client._session.adapters)
+        assert len(rsps_lib.calls) == 2
+
+    @rsps_lib.activate
+    def test_pausa_contada_a_partir_do_erro(self, client, relogio, fechamentos):
+        """Uma resposta com erro também conta como uso: a conexão voltou ao pool."""
+        rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", status=500)
+        with pytest.raises(APIError):
+            client.buscar_gleba("uuid-1")
+        relogio["t"] += 0.5
+        self._get(client)
+        assert fechamentos == []
