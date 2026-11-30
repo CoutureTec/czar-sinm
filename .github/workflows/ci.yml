@@ -9,7 +9,8 @@ on:
 jobs:
   test:
     name: Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) não tem mais Python 3.8; o pyproject ainda declara >=3.8.
+    runs-on: ubuntu-22.04
 
     strategy:
       fail-fast: false
