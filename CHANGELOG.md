@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+- `codigoCar` (CAR da propriedade) em `AnaliseSolo`, `AnaliseSoloQuimica` e
+  `AnaliseSoloFisica`; `separar()` propaga o campo. É o que vincula a análise ao talhão
+  na API: sem a chave da classificação, a análise é associada pelo CAR; com a chave, CAR
+  ausente ou diferente gera inconsistência (RN30/RN31). Até 18/01/2027 a análise sem CAR
+  ainda é associada pelo CPF do produtor; depois disso, sem CAR e sem chave, não é.
+  O campo entra no fim das dataclasses, sem afetar argumentos posicionais.
+
 ### Alterado
 - Exemplos refeitos: `exemplos/exemplo_v1.py` e `exemplos/exemplo_v2.py` cobrem o fluxo
   completo (autenticação, gleba, análise de solo química e física, sensoriamento remoto,
@@ -16,6 +24,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   novos scripts (`--autenticar` e `--chave`).
 - README reorganizado: fluxo de integração com a `chaveClassificacaoNM`, autenticação,
   parâmetros de ambiente e instalação com versão fixa.
+- Docstrings de `cadastrar_analise_solo*`: o vínculo sem chave é pelo `codigoCar`, não mais
+  pelo CPF do produtor. O exemplo envia o `codigoCar` da propriedade na análise.
+- `regraDeterminante`: `CULTURA_EM_SUCESSAO` (antes `SOJA_EM_SUCESSAO`), como a API emite.
 
 ## [0.4.0] — 2026-11-03
 

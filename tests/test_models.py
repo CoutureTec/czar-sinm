@@ -573,6 +573,44 @@ class TestTipoAmostragem:
             a.to_dict()
 
 
+CAR = "MT-5107248-1025F299474640148FE845C7A0B62635"
+
+
+class TestCodigoCarAnalise:
+    """zarc-nm#461: o vínculo da análise ao talhão é pelo CAR da propriedade."""
+
+    @pytest.mark.parametrize("contrato", ["v1", "v2"])
+    def test_quimica_emite_quando_informado(self, amostra, contrato):
+        a = AnaliseSoloQuimica(amostrasQuimicas=[amostra], cnpjLaboratorio="54194116000138",
+                               codigoCar=CAR)
+        assert a.to_dict(contrato)["codigoCar"] == CAR
+
+    @pytest.mark.parametrize("contrato", ["v1", "v2"])
+    def test_fisica_emite_quando_informado(self, amostra_fisica, contrato):
+        f = AnaliseSoloFisica(amostrasFisicas=[amostra_fisica], cnpjLaboratorio="54194116000138",
+                              codigoCar=CAR)
+        assert f.to_dict(contrato)["codigoCar"] == CAR
+
+    def test_combinada_emite_quando_informado(self, amostra, amostra_fisica):
+        c = AnaliseSolo(amostrasQuimicas=[amostra], amostrasFisicas=[amostra_fisica], codigoCar=CAR)
+        assert c.to_dict()["codigoCar"] == CAR
+
+    def test_omitido_quando_ausente(self, analise_solo):
+        assert "codigoCar" not in analise_solo.to_dict()
+
+    def test_separar_propaga(self, amostra, amostra_fisica):
+        c = AnaliseSolo(amostrasQuimicas=[amostra], amostrasFisicas=[amostra_fisica], codigoCar=CAR)
+        q, f = c.separar()
+        assert q.codigoCar == f.codigoCar == CAR
+
+    def test_posicionais_existentes_nao_mudam(self, amostra):
+        # codigoCar entra no fim: quem passa os campos antigos por posição não é afetado.
+        a = AnaliseSoloQuimica([amostra], "68122528082", "54194116000138")
+        assert a.cpfProdutor == "68122528082"
+        assert a.cnpjPropriedade == "54194116000138"
+        assert a.codigoCar is None
+
+
 class TestTalhaoIdExterno:
     def test_emitido_quando_informado(self):
         t = Talhao(poligono="POLYGON EMPTY", area=10.0, tipoProdutor="Proprietário", idExterno="TALHAO-7")
