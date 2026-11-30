@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+- O cliente fecha a conexão persistente parada há mais de 2 s antes de reaproveitá-la
+  (`LIMITE_CONEXAO_OCIOSA_S`). A borda da API fecha a conexão ociosa aos 3 s; fechando
+  antes, do lado do cliente, a requisição nunca cruza com o fechamento do servidor e o
+  `RemoteDisconnected` deixa de acontecer, em vez de ser remediado pela nova tentativa
+  (que continua como rede de segurança). Custo: um handshake TLS quando a pausa passa
+  de 2 s (zarc-nm#464).
+
 ### Corrigido
 - Exemplos: a consulta da classificação (ONM) espera o cálculo assíncrono terminar.
   Logo após o último envio a API pode responder 404 por alguns milissegundos; o exemplo
