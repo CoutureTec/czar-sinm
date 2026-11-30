@@ -386,7 +386,7 @@ class SINMClient:
             Chave retornada no cadastro da gleba. Se informada, vincula a
             análise ao talhão correspondente. Caso contrário, o vínculo é
             feito pelo ``codigoCar`` (CAR da propriedade) contido no payload;
-            sem CAR, o CPF do produtor só associa a análise até 18/01/2027.
+            sem CAR, a análise não é associada (o CPF do produtor não associa).
 
         Returns
         -------
@@ -439,8 +439,8 @@ class SINMClient:
         """Cadastra uma análise de solo **química**.
 
         Sem ``chave_classificacao_nm`` o vínculo é feito pelo ``codigoCar`` (CAR da
-        propriedade) no payload; sem CAR, o CPF do produtor só associa a análise até
-        18/01/2027 (transição). No contrato v2 o ``cnpjLaboratorio`` é obrigatório — o modelo
+        propriedade) no payload; sem CAR, a análise não é associada (o CPF do produtor
+        não associa). No contrato v2 o ``cnpjLaboratorio`` é obrigatório — o modelo
         levanta ``ValueError`` antes da chamada, em vez de deixar a API responder 400.
         """
         path = self._rota("/analises-solo/quimica")
@@ -476,8 +476,8 @@ class SINMClient:
         """Cadastra uma análise de solo **física**.
 
         Sem ``chave_classificacao_nm`` o vínculo é feito pelo ``codigoCar`` (CAR da
-        propriedade) no payload; sem CAR, o CPF do produtor só associa a análise até
-        18/01/2027 (transição). No contrato v2 o ``cnpjLaboratorio`` é obrigatório.
+        propriedade) no payload; sem CAR, a análise não é associada (o CPF do produtor
+        não associa). No contrato v2 o ``cnpjLaboratorio`` é obrigatório.
         """
         path = self._rota("/analises-solo/fisica")
         if chave_classificacao_nm:
