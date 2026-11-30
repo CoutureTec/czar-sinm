@@ -11,6 +11,7 @@ Fluxo principal:
 
 from __future__ import annotations
 
+import http.client
 import logging
 import re
 import warnings
@@ -137,6 +138,30 @@ def _extrair_lista(response) -> list:
         if "page" in response or "_links" in response:
             return []
     return response
+
+
+_ERROS_DE_DESCARTE = (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError)
+
+
+def _conexao_descartada(exc: BaseException) -> bool:
+    """True se o erro é o servidor fechando a conexão sem ler a requisição.
+
+    O ``requests`` embrulha a causa: ``ConnectionError(ProtocolError('Connection
+    aborted.', RemoteDisconnected(...)))``. Percorre ``args``, ``__cause__`` e
+    ``__context__`` procurando um dos erros de descarte.
+    """
+    vistos = set()
+    pendentes = [exc]
+    while pendentes:
+        e = pendentes.pop()
+        if not isinstance(e, BaseException) or id(e) in vistos:
+            continue
+        vistos.add(id(e))
+        if isinstance(e, _ERROS_DE_DESCARTE):
+            return True
+        pendentes.extend(a for a in e.args if isinstance(a, BaseException))
+        pendentes.extend(x for x in (e.__cause__, e.__context__) if x is not None)
+    return False
 
 
 class SINMClient:
@@ -715,67 +740,55 @@ class SINMClient:
             "Accept": "application/json",
         }
 
-    def _post(self, path: str, payload: dict) -> dict:
-        url = self._base_url + path
-        logger.debug("POST %s", url)
+    def _enviar(self, metodo: str, url: str, **kwargs) -> requests.Response:
+        """Faz a requisição; refaz uma vez se o servidor descartou a conexão reaproveitada.
+
+        A borda da API (Apache) fecha a conexão persistente após 3 s ociosa
+        (``Keep-Alive: timeout=3``). Uma requisição que sai na hora em que o
+        servidor fecha o socket recebe ``RemoteDisconnected`` sem ter sido lida,
+        e por isso pode ser repetida mesmo sendo POST. Outros erros de conexão
+        (timeout, DNS, recusa) não são repetidos. Ver zarc-nm#464.
+        """
+        if "headers" not in kwargs:
+            kwargs["headers"] = self._headers()
+        kwargs.setdefault("timeout", self._timeout)
+        kwargs.setdefault("proxies", self._proxies)
         try:
-            resp = self._session.post(
-                url,
-                json=payload,
-                headers=self._headers(),
-                timeout=self._timeout,
-                proxies=self._proxies,
-            )
+            try:
+                return self._session.request(metodo, url, **kwargs)
+            except requests.ConnectionError as exc:
+                if not _conexao_descartada(exc):
+                    raise
+                logger.warning(
+                    "%s %s: conexão descartada pelo servidor (%s); repetindo uma vez em conexão nova",
+                    metodo, url, exc,
+                )
+                return self._session.request(metodo, url, **kwargs)
         except requests.RequestException as exc:
             raise APIError(0, f"Erro de conexão: {exc}") from exc
 
+    def _post(self, path: str, payload: dict) -> dict:
+        url = self._base_url + path
+        logger.debug("POST %s", url)
+        resp = self._enviar("POST", url, json=payload)
         return self._handle_response(resp, path, "POST")
 
     def _put(self, path: str, payload: dict) -> dict:
         url = self._base_url + path
         logger.debug("PUT %s", url)
-        try:
-            resp = self._session.put(
-                url,
-                json=payload,
-                headers=self._headers(),
-                timeout=self._timeout,
-                proxies=self._proxies,
-            )
-        except requests.RequestException as exc:
-            raise APIError(0, f"Erro de conexão: {exc}") from exc
-
+        resp = self._enviar("PUT", url, json=payload)
         return self._handle_response(resp, path, "PUT")
 
     def _delete(self, path: str) -> dict:
         url = self._base_url + path
         logger.debug("DELETE %s", url)
-        try:
-            resp = self._session.delete(
-                url,
-                headers=self._headers(),
-                timeout=self._timeout,
-                proxies=self._proxies,
-            )
-        except requests.RequestException as exc:
-            raise APIError(0, f"Erro de conexão: {exc}") from exc
-
+        resp = self._enviar("DELETE", url)
         return self._handle_response(resp, path, "DELETE")
 
     def _get(self, path: str, params: Optional[dict] = None):
         url = self._base_url + path
         logger.debug("GET %s params=%s", url, params)
-        try:
-            resp = self._session.get(
-                url,
-                params=params,
-                headers=self._headers(),
-                timeout=self._timeout,
-                proxies=self._proxies,
-            )
-        except requests.RequestException as exc:
-            raise APIError(0, f"Erro de conexão: {exc}") from exc
-
+        resp = self._enviar("GET", url, params=params)
         return self._handle_response(resp, path, "GET")
 
     def _handle_response(self, resp: requests.Response, path: str = "", metodo: str = ""):
