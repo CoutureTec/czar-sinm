@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [0.5.1] — 2026-11-30
+
 ### Alterado
 - O cliente fecha a conexão persistente parada há mais de 2 s antes de reaproveitá-la
   (`LIMITE_CONEXAO_OCIOSA_S`). A borda da API fecha a conexão ociosa aos 3 s; fechando
