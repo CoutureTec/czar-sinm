@@ -155,10 +155,29 @@ def autenticar(client: SINMClient) -> None:
         encerrar()
 
 
+def aguardar_classificacao(client: SINMClient, chave: str, limite_s: float = 10.0) -> dict:
+    """Consulta a ONM esperando o cálculo terminar.
+
+    A classificação é calculada de forma assíncrona depois de cada envio. Logo após o
+    último envio a consulta pode responder 404 por alguns milissegundos, até o cálculo
+    terminar. Tenta de novo até ``limite_s``; passado isso, o 404 é real.
+    """
+    fim = time.monotonic() + limite_s
+    espera = 0.25
+    while True:
+        try:
+            return client.consultar_classificacao(chave)
+        except NotFoundError:
+            if time.monotonic() + espera > fim:
+                raise
+            time.sleep(espera)
+            espera = min(espera * 2, 2.0)
+
+
 def consultar_resultado(client: SINMClient, chave: str) -> None:
     """Consulta a classificação (ONM) e o racional do cálculo de uma chave."""
     with etapa("Consulta da classificação (ONM)"):
-        onm = client.consultar_classificacao(chave)
+        onm = aguardar_classificacao(client, chave)
         print(f"    chave        : {chave}")
         print(f"    nível manejo : NM{onm.get('scoreFinal')}")
         print(f"    calculado em : {onm.get('dataCalculo')}")
