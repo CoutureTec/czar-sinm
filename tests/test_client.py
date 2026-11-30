@@ -790,3 +790,66 @@ class TestExcecoesEspecificas:
         with pytest.raises(NaoAutorizadoError) as exc_info:
             client.listar_glebas()
         assert exc_info.value.descricao is None
+
+
+def _descarte():
+    """O erro que o requests levanta quando a borda fecha a conexão ociosa (zarc-nm#464)."""
+    import http.client
+
+    import requests
+    from urllib3.exceptions import ProtocolError
+
+    causa = http.client.RemoteDisconnected("Remote end closed connection without response")
+    return requests.ConnectionError(ProtocolError("Connection aborted.", causa))
+
+
+class TestConexaoDescartada:
+    """A borda fecha a conexão keep-alive após 3 s ociosa; o SDK refaz uma vez (zarc-nm#464)."""
+
+    @rsps_lib.activate
+    def test_post_refeito_uma_vez_apos_descarte(self, client, dado_gleba):
+        rsps_lib.add(rsps_lib.POST, f"{BASE}/api/v1/glebas", body=_descarte())
+        rsps_lib.add(
+            rsps_lib.POST,
+            f"{BASE}/api/v1/glebas",
+            json={"uuid": "uuid-gleba-1", "chaveClassificacaoNM": "CHAVE001"},
+            status=201,
+        )
+        result = client.cadastrar_gleba(dado_gleba)
+        assert result["uuid"] == "uuid-gleba-1"
+        assert len(rsps_lib.calls) == 2
+
+    @rsps_lib.activate
+    def test_get_refeito_uma_vez_apos_descarte(self, client):
+        rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", body=_descarte())
+        rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", json={"uuid": "uuid-1"}, status=200)
+        assert client.buscar_gleba("uuid-1")["uuid"] == "uuid-1"
+        assert len(rsps_lib.calls) == 2
+
+    @rsps_lib.activate
+    def test_dois_descartes_seguidos_levantam_api_error(self, client, dado_gleba):
+        rsps_lib.add(rsps_lib.POST, f"{BASE}/api/v1/glebas", body=_descarte())
+        rsps_lib.add(rsps_lib.POST, f"{BASE}/api/v1/glebas", body=_descarte())
+        with pytest.raises(APIError, match="conexão") as exc_info:
+            client.cadastrar_gleba(dado_gleba)
+        assert exc_info.value.status_code == 0
+        assert len(rsps_lib.calls) == 2
+
+    @rsps_lib.activate
+    def test_outro_erro_de_conexao_nao_e_repetido(self, client, dado_gleba):
+        import requests
+
+        rsps_lib.add(rsps_lib.POST, f"{BASE}/api/v1/glebas", body=requests.ConnectTimeout("timeout"))
+        with pytest.raises(APIError, match="conexão"):
+            client.cadastrar_gleba(dado_gleba)
+        assert len(rsps_lib.calls) == 1
+
+    @rsps_lib.activate
+    def test_connection_reset_tambem_e_descarte(self, client):
+        import requests
+        from urllib3.exceptions import ProtocolError
+
+        reset = requests.ConnectionError(ProtocolError("Connection aborted.", ConnectionResetError(54, "reset")))
+        rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", body=reset)
+        rsps_lib.add(rsps_lib.GET, f"{BASE}/api/v1/glebas/uuid-1", json={"uuid": "uuid-1"}, status=200)
+        assert client.buscar_gleba("uuid-1")["uuid"] == "uuid-1"
