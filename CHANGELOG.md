@@ -15,6 +15,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   ainda é associada pelo CPF do produtor; depois disso, sem CAR e sem chave, não é.
   O campo entra no fim das dataclasses, sem afetar argumentos posicionais.
 
+### Corrigido
+- Requisição que falhava com `RemoteDisconnected('Remote end closed connection without
+  response')` é refeita uma vez, em conexão nova. A borda da API fecha a conexão
+  persistente após 3 s ociosa (`Keep-Alive: timeout=3`), e o envio que saía nesse instante
+  caía sem chegar à API, virando `APIError(0)` intermitente. Só esse descarte (e
+  `ConnectionResetError`/`BrokenPipeError`) é repetido; timeout, DNS e recusa não. A nova
+  tentativa aparece em `logger.warning`. Ver zarc-nm#464.
+
 ### Alterado
 - Exemplos refeitos: `exemplos/exemplo_v1.py` e `exemplos/exemplo_v2.py` cobrem o fluxo
   completo (autenticação, gleba, análise de solo química e física, sensoriamento remoto,
