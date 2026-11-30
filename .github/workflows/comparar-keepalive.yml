@@ -1,0 +1,21 @@
+# Temporário (zarc-nm#464): compara o SDK antes e depois da nova tentativa
+# na conexão keep-alive descartada. Apagar junto com a branch.
+name: Comparar keep-alive
+on:
+  push:
+    branches: [teste/comparacao-keepalive]
+jobs:
+  comparar:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        versao: [{nome: antigo-0dd20ee, ref: 0dd20eee6b87d2ae68d8ea4bdbd823d36d81e828}, {nome: novo-PR53, ref: fix/conexao-descartada-keepalive}]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.versao.ref }}", path: sdk}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install requests python-dotenv
+      - run: python scripts_teste/comparar_keepalive.py sdk/src ${{ matrix.versao.nome }} 80
