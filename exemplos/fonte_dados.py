@@ -234,6 +234,7 @@ def montar(registro: dict, cnpj_operador: str, cnpj_laboratorio: Optional[str]) 
     analise_solo = AnaliseSolo(
         cpfProdutor=produtor["cpf"],
         cnpjPropriedade=propriedade["cnpj"],
+        codigoCar=propriedade["codigoCar"],
         cnpjLaboratorio=analise.get("cnpjLaboratorio") or cnpj_laboratorio,
         tipoAmostragem=analise.get("tipoAmostragem"),
         amostrasQuimicas=[AmostraQuimica(**a) for a in analise["amostrasQuimicas"]],

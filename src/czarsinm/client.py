@@ -348,11 +348,13 @@ class SINMClient:
         Parameters
         ----------
         analise:
-            Dados da análise de solo (amostras, CPF do produtor, CNPJ).
+            Dados da análise de solo (amostras, ``codigoCar`` da propriedade,
+            CNPJs).
         chave_classificacao_nm:
             Chave retornada no cadastro da gleba. Se informada, vincula a
             análise ao talhão correspondente. Caso contrário, o vínculo é
-            feito pelo CPF do produtor contido no payload.
+            feito pelo ``codigoCar`` (CAR da propriedade) contido no payload;
+            sem CAR, o CPF do produtor só associa a análise até 18/01/2027.
 
         Returns
         -------
@@ -404,8 +406,9 @@ class SINMClient:
     ) -> dict:
         """Cadastra uma análise de solo **química**.
 
-        Sem ``chave_classificacao_nm`` o vínculo é feito pelo CPF do produtor no
-        payload. No contrato v2 o ``cnpjLaboratorio`` é obrigatório — o modelo
+        Sem ``chave_classificacao_nm`` o vínculo é feito pelo ``codigoCar`` (CAR da
+        propriedade) no payload; sem CAR, o CPF do produtor só associa a análise até
+        18/01/2027 (transição). No contrato v2 o ``cnpjLaboratorio`` é obrigatório — o modelo
         levanta ``ValueError`` antes da chamada, em vez de deixar a API responder 400.
         """
         path = self._rota("/analises-solo/quimica")
@@ -440,8 +443,9 @@ class SINMClient:
     ) -> dict:
         """Cadastra uma análise de solo **física**.
 
-        Sem ``chave_classificacao_nm`` o vínculo é feito pelo CPF do produtor no
-        payload. No contrato v2 o ``cnpjLaboratorio`` é obrigatório.
+        Sem ``chave_classificacao_nm`` o vínculo é feito pelo ``codigoCar`` (CAR da
+        propriedade) no payload; sem CAR, o CPF do produtor só associa a análise até
+        18/01/2027 (transição). No contrato v2 o ``cnpjLaboratorio`` é obrigatório.
         """
         path = self._rota("/analises-solo/fisica")
         if chave_classificacao_nm:
@@ -620,7 +624,7 @@ class SINMClient:
         - ``regraDeterminante`` (na classificação) — regra que fixou a nota:
           ``DOIS_OU_MAIS_NM1``, ``DOIS_OU_MAIS_NM2``, ``UM_NM1_UM_NM2``,
           ``SATURACAO_ALUMINIO_CRITICA``, ``SATURACAO_ALUMINIO_ALTA``,
-          ``SOJA_EM_SUCESSAO``, ``LEGUMINOSAS_EM_SUCESSAO``,
+          ``CULTURA_EM_SUCESSAO``, ``LEGUMINOSAS_EM_SUCESSAO``,
           ``DECLIVIDADE_ACENTUADA``, ``TETO_AMBIENTAL``, ou ``BANDA_DA_MEDIA``
           quando a nota veio mesmo da média.
         - ``limitantesPrincipais`` (na classificação) — nomes dos indicadores que

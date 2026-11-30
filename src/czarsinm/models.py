@@ -557,7 +557,7 @@ class _IdentificacaoAnalise:
     """Serialização dos campos de identificação comuns às análises de solo.
 
     Espelha o ``AnaliseSoloInputBase`` (v1) / ``AnaliseSoloV2InputBase`` (v2) da API:
-    ``cpfProdutor``, ``cnpjPropriedade``, ``cnpjLaboratorio`` e ``tipoAmostragem``. A chave legada ``cnpj``
+    ``cpfProdutor``, ``codigoCar``, ``cnpjPropriedade``, ``cnpjLaboratorio`` e ``tipoAmostragem``. A chave legada ``cnpj``
     **não** é emitida: os três ambientes (dev/hml/prd) já aceitam a canônica
     ``cnpjPropriedade``, e o v2 descartaria a legada em silêncio.
     """
@@ -571,6 +571,8 @@ class _IdentificacaoAnalise:
         d: dict = {}
         if self.cpfProdutor:
             d["cpfProdutor"] = self.cpfProdutor
+        if self.codigoCar:
+            d["codigoCar"] = self.codigoCar
         if self.cnpjPropriedade:
             d["cnpjPropriedade"] = self.cnpjPropriedade
         if self.cnpjLaboratorio:
@@ -596,7 +598,8 @@ class AnaliseSoloQuimica(_IdentificacaoAnalise):
     amostrasQuimicas: list[AmostraQuimica]
     """Mínimo 1 amostra química obrigatória."""
     cpfProdutor: Optional[str] = None
-    """CPF do produtor (obrigatório se não houver chaveClassificacaoNM)."""
+    """CPF do produtor. Opcional: o vínculo ao talhão é pelo ``codigoCar``; o CPF só associa
+    a análise enviada sem CAR, e apenas até 18/01/2027 (transição)."""
     cnpjPropriedade: Optional[str] = None
     """CNPJ da propriedade (14 dígitos). Opcional."""
     cnpjLaboratorio: Optional[str] = None
@@ -607,6 +610,13 @@ class AnaliseSoloQuimica(_IdentificacaoAnalise):
     """Tipo de amostragem: ``GRADE_REGULAR`` (1 amostra a cada 25 ha, assumido pela API
     quando omitido) ou ``ZONA_HOMOGENEA`` (1 amostra a cada 1000 ha). Define a densidade
     amostral exigida. Opcional."""
+    codigoCar: Optional[str] = None
+    """CAR da propriedade onde as amostras foram coletadas (43 caracteres, sem pontos) — é o
+    que vincula a análise ao talhão desde a zarc-nm#394. Sem ``chaveClassificacaoNM``, a análise
+    é associada a um talhão de propriedade com este CAR; com a chave, CAR ausente ou diferente
+    do da propriedade do talhão gera inconsistência (RN30/RN31). Até 18/01/2027 (transição),
+    a análise sem CAR ainda é associada pelo CPF; depois disso, sem CAR e sem chave, ela não é
+    associada. Recomendado."""
 
     def to_dict(self, contrato: str = "v1") -> dict:
         _validar_contrato(contrato)
@@ -627,7 +637,8 @@ class AnaliseSoloFisica(_IdentificacaoAnalise):
     """Amostras físicas. Obrigatórias se não houver amostra física válida cadastrada
     nos últimos 10 anos."""
     cpfProdutor: Optional[str] = None
-    """CPF do produtor (obrigatório se não houver chaveClassificacaoNM)."""
+    """CPF do produtor. Opcional: o vínculo ao talhão é pelo ``codigoCar``; o CPF só associa
+    a análise enviada sem CAR, e apenas até 18/01/2027 (transição)."""
     cnpjPropriedade: Optional[str] = None
     """CNPJ da propriedade (14 dígitos). Opcional."""
     cnpjLaboratorio: Optional[str] = None
@@ -636,6 +647,13 @@ class AnaliseSoloFisica(_IdentificacaoAnalise):
     """Tipo de amostragem: ``GRADE_REGULAR`` (1 amostra a cada 25 ha, assumido pela API
     quando omitido) ou ``ZONA_HOMOGENEA`` (1 amostra a cada 1000 ha). Define a densidade
     amostral exigida. Opcional."""
+    codigoCar: Optional[str] = None
+    """CAR da propriedade onde as amostras foram coletadas (43 caracteres, sem pontos) — é o
+    que vincula a análise ao talhão desde a zarc-nm#394. Sem ``chaveClassificacaoNM``, a análise
+    é associada a um talhão de propriedade com este CAR; com a chave, CAR ausente ou diferente
+    do da propriedade do talhão gera inconsistência (RN30/RN31). Até 18/01/2027 (transição),
+    a análise sem CAR ainda é associada pelo CPF; depois disso, sem CAR e sem chave, ela não é
+    associada. Recomendado."""
 
     def to_dict(self, contrato: str = "v1") -> dict:
         _validar_contrato(contrato)
@@ -657,7 +675,8 @@ class AnaliseSolo(_IdentificacaoAnalise):
     amostrasQuimicas: list[AmostraQuimica]
     """Mínimo 1 amostra química obrigatória."""
     cpfProdutor: Optional[str] = None
-    """CPF do produtor (obrigatório se não houver chaveClassificacaoNM)."""
+    """CPF do produtor. Opcional: o vínculo ao talhão é pelo ``codigoCar``; o CPF só associa
+    a análise enviada sem CAR, e apenas até 18/01/2027 (transição)."""
     cnpjPropriedade: Optional[str] = None
     """CNPJ da propriedade (14 dígitos). Opcional."""
     cnpjLaboratorio: Optional[str] = None
@@ -669,6 +688,13 @@ class AnaliseSolo(_IdentificacaoAnalise):
     """Tipo de amostragem: ``GRADE_REGULAR`` (1 amostra a cada 25 ha, assumido pela API
     quando omitido) ou ``ZONA_HOMOGENEA`` (1 amostra a cada 1000 ha). Define a densidade
     amostral exigida. Opcional."""
+    codigoCar: Optional[str] = None
+    """CAR da propriedade onde as amostras foram coletadas (43 caracteres, sem pontos) — é o
+    que vincula a análise ao talhão desde a zarc-nm#394. Sem ``chaveClassificacaoNM``, a análise
+    é associada a um talhão de propriedade com este CAR; com a chave, CAR ausente ou diferente
+    do da propriedade do talhão gera inconsistência (RN30/RN31). Até 18/01/2027 (transição),
+    a análise sem CAR ainda é associada pelo CPF; depois disso, sem CAR e sem chave, ela não é
+    associada. Recomendado."""
 
     def to_dict(self, contrato: str = "v1") -> dict:
         _validar_contrato(contrato)
@@ -700,6 +726,7 @@ class AnaliseSolo(_IdentificacaoAnalise):
         quimica = AnaliseSoloQuimica(
             amostrasQuimicas=self.amostrasQuimicas,
             cpfProdutor=self.cpfProdutor,
+            codigoCar=self.codigoCar,
             cnpjPropriedade=self.cnpjPropriedade,
             cnpjLaboratorio=self.cnpjLaboratorio,
             tipoAmostragem=self.tipoAmostragem,
@@ -709,6 +736,7 @@ class AnaliseSolo(_IdentificacaoAnalise):
             fisica = AnaliseSoloFisica(
                 amostrasFisicas=self.amostrasFisicas,
                 cpfProdutor=self.cpfProdutor,
+                codigoCar=self.codigoCar,
                 cnpjPropriedade=self.cnpjPropriedade,
                 cnpjLaboratorio=self.cnpjLaboratorio,
                 tipoAmostragem=self.tipoAmostragem,
