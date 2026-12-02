@@ -14,6 +14,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   `RemoteDisconnected` deixa de acontecer, em vez de ser remediado pela nova tentativa
   (que continua como rede de segurança). Custo: um handshake TLS quando a pausa passa
   de 2 s (zarc-nm#464).
+- Docstrings de `codigoCar` e `cpfProdutor` nas análises de solo e de
+  `cadastrar_analise_solo*`: sem CAR e sem a chave, a análise não é associada. O fim da
+  associação pelo CPF, anunciado para 18/01/2027, foi antecipado na API (zarc-nm#450);
+  o texto deixa de citar data.
 
 ### Corrigido
 - Exemplos: a consulta da classificação (ONM) espera o cálculo assíncrono terminar.

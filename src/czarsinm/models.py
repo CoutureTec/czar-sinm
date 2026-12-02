@@ -598,8 +598,8 @@ class AnaliseSoloQuimica(_IdentificacaoAnalise):
     amostrasQuimicas: list[AmostraQuimica]
     """Mínimo 1 amostra química obrigatória."""
     cpfProdutor: Optional[str] = None
-    """CPF do produtor. Opcional: o vínculo ao talhão é pelo ``codigoCar``; o CPF só associa
-    a análise enviada sem CAR, e apenas até 18/01/2027 (transição)."""
+    """CPF do produtor. Opcional e não associa a análise ao talhão: o vínculo é pelo
+    ``codigoCar`` (zarc-nm#450)."""
     cnpjPropriedade: Optional[str] = None
     """CNPJ da propriedade (14 dígitos). Opcional."""
     cnpjLaboratorio: Optional[str] = None
@@ -614,9 +614,8 @@ class AnaliseSoloQuimica(_IdentificacaoAnalise):
     """CAR da propriedade onde as amostras foram coletadas (43 caracteres, sem pontos) — é o
     que vincula a análise ao talhão desde a zarc-nm#394. Sem ``chaveClassificacaoNM``, a análise
     é associada a um talhão de propriedade com este CAR; com a chave, CAR ausente ou diferente
-    do da propriedade do talhão gera inconsistência (RN30/RN31). Até 18/01/2027 (transição),
-    a análise sem CAR ainda é associada pelo CPF; depois disso, sem CAR e sem chave, ela não é
-    associada. Recomendado."""
+    do da propriedade do talhão gera inconsistência (RN30/RN31). Sem CAR e sem chave, a análise
+    não é associada: a associação pelo CPF do produtor acabou com a zarc-nm#450. Recomendado."""
 
     def to_dict(self, contrato: str = "v1") -> dict:
         _validar_contrato(contrato)
@@ -637,8 +636,8 @@ class AnaliseSoloFisica(_IdentificacaoAnalise):
     """Amostras físicas. Obrigatórias se não houver amostra física válida cadastrada
     nos últimos 10 anos."""
     cpfProdutor: Optional[str] = None
-    """CPF do produtor. Opcional: o vínculo ao talhão é pelo ``codigoCar``; o CPF só associa
-    a análise enviada sem CAR, e apenas até 18/01/2027 (transição)."""
+    """CPF do produtor. Opcional e não associa a análise ao talhão: o vínculo é pelo
+    ``codigoCar`` (zarc-nm#450)."""
     cnpjPropriedade: Optional[str] = None
     """CNPJ da propriedade (14 dígitos). Opcional."""
     cnpjLaboratorio: Optional[str] = None
@@ -651,9 +650,8 @@ class AnaliseSoloFisica(_IdentificacaoAnalise):
     """CAR da propriedade onde as amostras foram coletadas (43 caracteres, sem pontos) — é o
     que vincula a análise ao talhão desde a zarc-nm#394. Sem ``chaveClassificacaoNM``, a análise
     é associada a um talhão de propriedade com este CAR; com a chave, CAR ausente ou diferente
-    do da propriedade do talhão gera inconsistência (RN30/RN31). Até 18/01/2027 (transição),
-    a análise sem CAR ainda é associada pelo CPF; depois disso, sem CAR e sem chave, ela não é
-    associada. Recomendado."""
+    do da propriedade do talhão gera inconsistência (RN30/RN31). Sem CAR e sem chave, a análise
+    não é associada: a associação pelo CPF do produtor acabou com a zarc-nm#450. Recomendado."""
 
     def to_dict(self, contrato: str = "v1") -> dict:
         _validar_contrato(contrato)
@@ -675,8 +673,8 @@ class AnaliseSolo(_IdentificacaoAnalise):
     amostrasQuimicas: list[AmostraQuimica]
     """Mínimo 1 amostra química obrigatória."""
     cpfProdutor: Optional[str] = None
-    """CPF do produtor. Opcional: o vínculo ao talhão é pelo ``codigoCar``; o CPF só associa
-    a análise enviada sem CAR, e apenas até 18/01/2027 (transição)."""
+    """CPF do produtor. Opcional e não associa a análise ao talhão: o vínculo é pelo
+    ``codigoCar`` (zarc-nm#450)."""
     cnpjPropriedade: Optional[str] = None
     """CNPJ da propriedade (14 dígitos). Opcional."""
     cnpjLaboratorio: Optional[str] = None
@@ -692,9 +690,8 @@ class AnaliseSolo(_IdentificacaoAnalise):
     """CAR da propriedade onde as amostras foram coletadas (43 caracteres, sem pontos) — é o
     que vincula a análise ao talhão desde a zarc-nm#394. Sem ``chaveClassificacaoNM``, a análise
     é associada a um talhão de propriedade com este CAR; com a chave, CAR ausente ou diferente
-    do da propriedade do talhão gera inconsistência (RN30/RN31). Até 18/01/2027 (transição),
-    a análise sem CAR ainda é associada pelo CPF; depois disso, sem CAR e sem chave, ela não é
-    associada. Recomendado."""
+    do da propriedade do talhão gera inconsistência (RN30/RN31). Sem CAR e sem chave, a análise
+    não é associada: a associação pelo CPF do produtor acabou com a zarc-nm#450. Recomendado."""
 
     def to_dict(self, contrato: str = "v1") -> dict:
         _validar_contrato(contrato)
